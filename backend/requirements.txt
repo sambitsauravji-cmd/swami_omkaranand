@@ -1,0 +1,15 @@
+# Backend dependencies - Step 2 (initialization only)
+# Version ranges (not exact pins) so pip can choose releases that ship prebuilt
+# wheels for your Python version. After a successful install, run
+#   pip freeze > requirements.lock.txt
+# to record the exact versions that worked on your machine.
+fastapi>=0.115.6,<1.0
+uvicorn[standard]>=0.34.0,<1.0
+sqlalchemy>=2.0.44,<2.1
+psycopg[binary]>=3.2.10,<3.4
+alembic>=1.14.0,<2.0
+pydantic>=2.12,<3.0
+pydantic-settings>=2.7.0,<3.0
+python-dotenv>=1.0.1,<2.0
+pytest>=8.3.4,<10.0
+httpx>=0.28.1,<1.0
