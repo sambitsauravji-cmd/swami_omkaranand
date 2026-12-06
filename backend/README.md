@@ -62,3 +62,15 @@ alembic upgrade head
 Matches the Step 2 specification. Additions (documented): `alembic.ini`,
 `pytest.ini`, `scripts/check_db_connection.py`, `app/schemas/health.py`,
 `app/routers/health.py`, `app/services/health_service.py` (keeps logic out of routes).
+
+## Database (Step 3)
+19 tables; see `docs/DATABASE_DESIGN.md` and `docs/DATABASE_RELATIONSHIPS.md`.
+```bash
+alembic revision --autogenerate -m "initial schema"   # first time only; review the generated file
+alembic upgrade head
+alembic check                                          # models and database agree
+python scripts/verify_schema.py                        # inspect the real schema
+python scripts/seed_reference_data.py                  # roles + permissions (idempotent, no admin created)
+pytest -v                                              # model/constraint tests (TEST database, rebuilt by migrations)
+```
+WARNING: the model tests **drop and rebuild the schema of `TEST_DATABASE_URL`** (never the dev DB).

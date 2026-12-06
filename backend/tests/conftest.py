@@ -86,3 +86,64 @@ def unreachable_db_client():
         yield c
     app.dependency_overrides.clear()
     engine.dispose()
+
+
+# ---------------------------------------------------------------------------
+# Step 3: real-PostgreSQL model/constraint tests (TEST database only)
+# ---------------------------------------------------------------------------
+from pathlib import Path  # noqa: E402
+
+from alembic import command  # noqa: E402
+from alembic.config import Config  # noqa: E402
+from sqlalchemy import text  # noqa: E402
+from sqlalchemy.orm import Session  # noqa: E402
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+
+def _alembic_config(url: str) -> Config:
+    cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+    cfg.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
+    cfg.attributes["url"] = url  # picked up by alembic/env.py
+    return cfg
+
+
+@pytest.fixture(scope="session")
+def migrated_engine():
+    """Empty the TEST database, run `alembic upgrade head` on it, yield an engine.
+
+    This is itself the "migration succeeds" test: every model test below runs
+    against a schema produced by the real migrations, not by create_all().
+    """
+    test_url = _validated_test_url()
+    if not test_url:
+        pytest.skip("TEST_DATABASE_URL not set; skipping database model tests")
+
+    if not list((BACKEND_DIR / "alembic" / "versions").glob("*.py")):
+        pytest.fail(
+            "No Alembic migration found. Run: "
+            "alembic revision --autogenerate -m \"initial schema\"",
+            pytrace=False,
+        )
+
+    engine = create_engine(test_url)
+    with engine.begin() as conn:  # safe: _validated_test_url() proved this is a *test* DB
+        conn.execute(text("DROP SCHEMA public CASCADE"))
+        conn.execute(text("CREATE SCHEMA public"))
+    command.upgrade(_alembic_config(test_url), "head")
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture()
+def session(migrated_engine):
+    """A Session whose work is rolled back after each test (SAVEPOINT mode)."""
+    connection = migrated_engine.connect()
+    outer = connection.begin()
+    s = Session(bind=connection, join_transaction_mode="create_savepoint")
+    try:
+        yield s
+    finally:
+        s.close()
+        outer.rollback()
+        connection.close()

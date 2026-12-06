@@ -1,9 +1,13 @@
-"""Declarative Base for all future SQLAlchemy models.
+"""Declarative Base for all SQLAlchemy models.
 
-The naming convention gives every constraint/index a predictable name, which
-makes Alembic migrations (especially drops/renames) reliable.
+* The naming convention gives every constraint/index a predictable name, which
+  makes Alembic migrations (especially drops/renames) reliable.
+* type_annotation_map makes every `Mapped[datetime]` a TIMESTAMP WITH TIME ZONE.
+  All timestamps are stored in UTC; display timezone is a presentation concern.
 """
-from sqlalchemy import MetaData
+import datetime
+
+from sqlalchemy import DateTime, MetaData
 from sqlalchemy.orm import DeclarativeBase
 
 NAMING_CONVENTION = {
@@ -17,3 +21,6 @@ NAMING_CONVENTION = {
 
 class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
+    type_annotation_map = {
+        datetime.datetime: DateTime(timezone=True),
+    }
