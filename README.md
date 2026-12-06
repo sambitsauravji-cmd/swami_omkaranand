@@ -1,1 +1,1 @@
-# swami_omkaranand
+# swami_omkarananda
